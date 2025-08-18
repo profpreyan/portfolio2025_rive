@@ -1,20 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rive – Multi-route navigation</title>
   <style>
-    html,
-    body {
+    html, body {
       margin: 0;
       padding: 0;
       height: 100%;
       overflow: hidden;
       background: #000;
     }
-
     #canvas {
       display: block;
       width: 100vw;
@@ -22,28 +19,26 @@
     }
   </style>
 </head>
-
 <body>
   <canvas id="canvas"></canvas>
 
+  <!-- CDN is fine for static hosting on Vercel/GitHub Pages -->
   <script src="https://unpkg.com/@rive-app/canvas"></script>
   <script>
     const canvas = document.getElementById("canvas");
     let hasNavigated = false;
 
-    // Mapping input → URL
+    // ✅ Use deployment-safe, relative routes
+    // Create these pages in your repo root: work.html, education.html, experimentation.html
     const ROUTES = {
       isWrkClicked:  { url: "/work.html" },
       isEduClicked:  { url: "/education.html" },
       isExpmntClicked: { url: "/experimentation.html" }
     };
 
-    function addMQListener(mq, cb) {
-      if (mq.addEventListener) mq.addEventListener("change", cb);
-      else if (mq.addListener) mq.addListener(cb);
-    }
-
+    // Rive setup
     const r = new rive.Rive({
+      // Make sure the .riv file is placed next to this HTML (or update the path)
       src: "portfolioHero_v03.1.riv",
       canvas,
       autoplay: true,
@@ -52,48 +47,51 @@
       layout: new rive.Layout({ fit: rive.Fit.Contain, align: rive.Alignment.Center }),
       onLoad: () => {
         r.resizeDrawingSurfaceToCanvas();
-        console.log("[Rive] Loaded. Polling for button clicks…");
-        startPolling();
+        startPollingForInputs();
       }
     });
 
-    // resize handling
+    // Hi-DPI + resize handling
     const resize = () => r && r.resizeDrawingSurfaceToCanvas();
     window.addEventListener("resize", resize);
-    addMQListener(window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`), resize);
 
-    // Poll inputs for changes
-    function startPolling() {
+    // Also react if devicePixelRatio changes (e.g., zoom)
+    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    (mq.addEventListener ? mq.addEventListener("change", resize) : mq.addListener(resize));
+
+    // Poll Rive state machine inputs for your three booleans
+    function startPollingForInputs() {
       const timer = setInterval(() => {
-        if (hasNavigated) return clearInterval(timer);
-        let inputs;
+        if (hasNavigated) { clearInterval(timer); return; }
+
+        let inputs = [];
         try {
           inputs = r.stateMachineInputs("mainAnim") || [];
         } catch {
-          return; // not ready yet
+          return; // not ready yet—keep polling
         }
 
         for (const key in ROUTES) {
-          const bool = inputs.find(i => i?.name === key && typeof i.value === "boolean");
-          if (bool && bool.value === true) {
-            console.log(`[Rive] ${key} = true → navigating to ${ROUTES[key]}`);
+          const input = inputs.find(i => i?.name === key && typeof i.value === "boolean");
+          if (input && input.value === true) {
+            navigate(ROUTES[key].url);
             clearInterval(timer);
-            navigateSoon(ROUTES[key]);
             break;
           }
         }
       }, 40);
     }
 
-    function navigateSoon(url) {
+    function navigate(path) {
       if (hasNavigated) return;
       hasNavigated = true;
+      // Small delay to let any exit animation breathe
       setTimeout(() => {
-        window.location.href = url;
+        // On Vercel: "/work.html" resolves from domain root.
+        // On GitHub Pages: ensure the project is deployed at the root OR prefix with repo name.
+        window.location.href = path;
       }, 150);
     }
   </script>
-
 </body>
-
 </html>
