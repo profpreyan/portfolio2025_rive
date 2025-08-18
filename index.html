@@ -44,7 +44,7 @@
       autoplay: true,
       artboard: "home",
       stateMachines: "mainAnim",
-      layout: new rive.Layout({ fit: rive.Fit.Contain, align: rive.Alignment.Center }),
+      layout: new rive.Layout({ fit: rive.Fit.FitWidth, align: rive.Alignment.Center }),
       onLoad: () => {
         r.resizeDrawingSurfaceToCanvas();
         startPollingForInputs();
@@ -95,3 +95,4 @@
   </script>
 </body>
 </html>
+
