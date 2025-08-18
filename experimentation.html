@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Rive Fullscreen Feather</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;        /* no scrollbars */
+        background: #ff0000;     /* red background */
+      }
+      #canvas {
+        display: block;
+        width: 100vw;            /* fill screen width */
+        height: 100vh;           /* fill screen height */
+      }
+    </style>
+</head>
+  <body>
+    <canvas id="canvas"></canvas>
+
+    <script src="https://unpkg.com/@rive-app/canvas"></script>
+    <script>
+      const canvas = document.getElementById("canvas");
+
+      // If your file uses a state machine instead of a timeline,
+      // switch from `animations: ["feather"]` to `stateMachines: ["State Machine 1"]`.
+      const r = new rive.Rive({
+        src: "portfoliosectionhub_v01.riv",
+        canvas,
+        autoplay: true,
+        artboard: "sectionHub",            // the artboard that contains the feather
+        //animations: ["feather"], 
+        stateMachines: "mainAnimExpmnt",         // play the 'feather' timeline so it animates/grows
+        layout: new rive.Layout({
+          fit: rive.Fit.Contain,           // fill the screen; cropping is fine since assets are vector
+          align: rive.Alignment.Center
+        }),
+        onLoad: () => {
+          r.resizeDrawingSurfaceToCanvas();
+        },
+      });
+
+      // Keep pixels crisp on resize / DPR changes
+      const resize = () => r && r.resizeDrawingSurfaceToCanvas();
+      window.addEventListener("resize", resize);
+
+      // Handle DPI changes (moving between monitors, zoom changes on some setups)
+      const dprWatcher = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      if (dprWatcher.addEventListener) {
+        dprWatcher.addEventListener("change", resize);
+      } else if (dprWatcher.addListener) {
+        dprWatcher.addListener(resize);
+      }
+    </script>
+  </body>
+</html>
